@@ -1,0 +1,4 @@
+.ansible
+/Ansible/collections
+/secrets
+.vault_pass

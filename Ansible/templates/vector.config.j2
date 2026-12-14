@@ -1,0 +1,43 @@
+# Windows Event Logs -> Loki (new dataset, current events only)
+# Configure LOKI_ENDPOINT before deploying.
+data_dir: 'C:\ProgramData\Vector\data'
+
+sources:
+  windows_events:
+    type: windows_event_log
+    channels:
+      - Security
+      - System
+      - Application
+    read_existing_events: true
+    max_event_age_secs: 3600
+    render_message: true
+    checkpoint_interval_secs: 5
+
+transforms:
+  identify_agent_host:
+    type: remap
+    inputs:
+      - windows_events
+    source: |
+      # Use the machine running Vector, not the event's computer field.
+      # This avoids forwarded/remote event computer values in the host dropdown.
+      local_host = downcase(get_hostname!())
+      .win_host = replace(local_host, r'\..*$', "")
+
+sinks:
+  loki_windows:
+    type: loki
+    inputs:
+      - identify_agent_host
+    endpoint: 'http://10.20.10.13:3100'
+    encoding:
+      codec: json
+    labels:
+      collector: vector
+      dataset: windows_eventlog_current_v1
+{% raw %}
+      win_host: '{{ win_host }}'
+      channel: '{{ channel }}'
+{% endraw %}
+    out_of_order_action: accept

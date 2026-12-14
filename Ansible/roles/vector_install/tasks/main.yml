@@ -1,0 +1,57 @@
+---
+
+- name: Create directory structure for data
+  ansible.windows.win_file:
+    path: "C:\\ProgramData\\Vector\\data"
+    state: directory
+
+- name: Run Vector data folder permissions
+  ansible.windows.win_shell: |
+    $path = "C:\ProgramData\Vector\data"
+
+    if (-not (Test-Path -LiteralPath $path)) {
+        New-Item -Path $path -ItemType Directory -Force | Out-Null
+    }
+
+    & icacls.exe $path /inheritance:r
+
+    & icacls.exe $path /grant '*S-1-5-32-544:(OI)(CI)F'
+
+    & icacls.exe $path /grant '*S-1-5-18:(OI)(CI)F'
+
+    if ($LASTEXITCODE -ne 0) {
+        throw "Failed to configure Vector directory permissions."
+    }
+
+- name: Copy Vector Agent MSI to Windows host
+  ansible.windows.win_copy:
+    src: "files/vector-0.61.0-x64.msi"
+    dest: "C:\\Windows\\Temp\\vector-0.61.0-x64.msi"
+  when: ansible_hostname in [ var_group.dc_01_short_name, var_group.dc_02_short_name, var_group.labfs_01_short_name ]
+
+- name: Install Vector Agent
+  ansible.windows.win_package:
+    path: "C:\\Windows\\Temp\\vector-0.61.0-x64.msi"
+    product_id: '{7FAD6F97-D84E-42CC-A600-5F4EC3460FF5}'
+    arguments: /qn /norestart
+
+- name: Copy vector configuration file to Windows host
+  ansible.windows.win_template:
+    src: templates/vector.config.j2
+    dest: "C:\\Program Files\\Vector\\config\\vector.yaml"
+  when: ansible_hostname in [ var_group.dc_01_short_name, var_group.dc_02_short_name, var_group.labfs_01_short_name ]
+
+- name: Install Vector Agent as a Windows service
+  ansible.windows.win_command:
+    argv:
+      - 'C:\Program Files\Vector\bin\vector.exe'
+      - service
+      - install
+      - --config
+      - 'C:\Program Files\Vector\config\vector.yaml'
+
+- name: Start vector service
+  ansible.windows.win_service:
+    name: vector
+    start_mode: auto
+    state: started

@@ -1,0 +1,37 @@
+---
+- name: Ensure OU is present & protected
+  microsoft.ad.ou:
+    name: CIS-Benchmarks
+    path: DC=contoso,DC=local
+    state: present
+    protect_from_deletion: true
+  when: ansible_facts.hostname in [ var_group.dc_01_short_name ]
+
+- name: Install PCI DSS GPOs
+  ansible.windows.win_copy:
+    src: "files/Set-PCIDSSGPO.ps1"
+    dest: "C:\\Windows\\Temp\\Set-PCIDSSGPO.ps1"
+  when: ansible_facts.hostname in [ var_group.dc_01_short_name ]
+
+- name: Configure and link PCI DSS GPOs
+  #become: true
+  #become_method: ansible.builtin.runas
+  #become_user: "{{ var_group.domain_admin_user }}"
+  ansible.windows.win_powershell:
+    script: |
+      $ErrorActionPreference = 'Stop'
+      & "C:\Windows\Temp\Set-PCIDSSGPO.ps1" `
+        -Action Apply `
+        -LinkGPOs
+    error_action: stop
+  register: pci_result
+  when: ansible_facts.hostname in [ var_group.dc_01_short_name ]
+
+- name: Display PCI DSS deployment results
+  ansible.builtin.debug:
+    msg:
+      output: "{{ pci_result.output | default([]) }}"
+      errors: "{{ pci_result.error | default([]) }}"
+      host_output: "{{ pci_result.host_out | default('') }}"
+      host_errors: "{{ pci_result.host_err | default('') }}"
+  when: ansible_facts.hostname in [ var_group.dc_01_short_name ]

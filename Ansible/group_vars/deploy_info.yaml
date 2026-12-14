@@ -1,0 +1,32 @@
+# Variable Groups
+var_group:
+
+# Network interface alias
+  interface_alias: "LAN"
+
+# Domain declaration block vars
+  domain_name: "contoso.local"
+  domain_admin_user: "administrator@contoso.local"
+  domain_admin_password: "Password@123!"
+  safe_mode_password: "Password@123!"
+  subnet: "10.20.10.0/24"
+  arpa_subnet_fwd: "10.20.10.in-addr.arpa"
+  arpa_subnet_reverse: "10.20.10.in-addr.arpa"
+
+# Domain controller vars
+  dc_01_ip_address: "10.20.10.10"
+  dc_01_short_name: "LABDCTEST01"
+  dc_01_fqdn: "LABDCTEST01.contoso.local"
+  dc_01_dns: labdctest01.contoso.local
+
+# Secondary DC vars
+  dc_02_ip_address: "10.20.10.11"
+  dc_02_short_name: "LABDCTEST02"
+  dc_02_fqdn: "LABDCTEST02.contoso.local"
+  dc_02_dns: labdctest02.contoso.local
+
+# File Server vars
+  labfs_01_ip_address: "10.20.10.12"
+  labfs_01_short_name: "LABFS01"
+  labfs_01_fqdn: "LABFS01.contoso.local"
+  labfs_01_dns: labfs01.contoso.local

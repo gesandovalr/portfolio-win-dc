@@ -1,0 +1,55 @@
+---
+
+- name: Install AD DS Role
+  ansible.windows.win_feature:
+    name: AD-Domain-Services
+    include_management_tools: true
+    state: present
+  when: ansible_facts.hostname in [ var_group.dc_02_short_name ]
+
+- name: Promote an additional domain controller
+  become: true
+  become_user: "{{ var_group.domain_admin_user }}"
+  microsoft.ad.domain_controller:
+    dns_domain_name: "{{ var_group.domain_name }}"
+    domain_admin_user: "{{ var_group.domain_admin_user }}"
+    domain_admin_password: "{{ var_group.domain_admin_password }}"
+    safe_mode_password: "{{ var_group.safe_mode_password }}"
+    state: domain_controller
+    database_path: "C:\\Windows\\NTDS"
+    sysvol_path: "C:\\Windows\\SYSVOL"
+    reboot: true
+  when: ansible_facts.hostname in [ var_group.dc_02_short_name ]
+
+- name: Extend Active Directory schema for Windows LAPS
+  become: true
+  become_flags: logon_type=new_credentials logon_flags=netcredentials_only
+  vars:
+    ansible_become_user: "{{ var_group.domain_admin_user }}"
+    ansible_become_password: "{{ var_group.domain_admin_password }}"
+  ansible.windows.win_powershell:
+    parameters:
+      DomainAdminUser: "{{ var_group.domain_admin_user }}"
+      DomainAdminPassword: "{{ var_group.domain_admin_password }}"
+    script: |
+      param($DomainAdminUser, $DomainAdminPassword)
+      $ErrorActionPreference = 'Stop'
+
+      Import-Module ActiveDirectory
+      Import-Module LAPS
+
+      $securePass = ConvertTo-SecureString $DomainAdminPassword -AsPlainText -Force
+      $cred = New-Object System.Management.Automation.PSCredential ($DomainAdminUser, $securePass)
+
+      $schemaContext = (Get-ADRootDSE).SchemaNamingContext
+      $lapsAttr = Get-ADObject -SearchBase $schemaContext -LDAPFilter "(lDAPDisplayName=msLAPS-Password)"
+
+      if ($null -eq $lapsAttr) {
+          Update-LapsADSchema -Credential $cred -Confirm:$false -Verbose
+          $Ansible.Changed = $true
+      } else {
+          $Ansible.Changed = $false
+      }
+  no_log: true
+  run_once: true
+  when: ansible_facts.hostname in [ var_group.dc_01_short_name ]

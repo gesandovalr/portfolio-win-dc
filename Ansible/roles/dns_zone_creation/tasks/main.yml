@@ -1,0 +1,29 @@
+---
+
+### install Domain Controller Ansible
+
+- name: Create a Reverse Lookup Zone
+  ansible.windows.win_powershell:
+    script: |
+      Add-DnsServerPrimaryZone -NetworkId "{{ var_group.subnet }}" -ZoneFile "{{ var_group.arpa_subnet_fwd }}"
+  when: ansible_facts.hostname in [ var_group.dc_01_short_name ]
+
+- name: Create a PTR
+  ansible.windows.win_powershell:
+    script: |
+      Add-DnsServerResourceRecordPtr -Name "10" -ZoneName "{{ var_group.arpa_subnet_reverse }}" -PtrDomainName "{{ var_group.dc_01_dns }}"
+  when: ansible_facts.hostname in [ var_group.dc_01_short_name ]
+
+- name: Create a PTR
+  ansible.windows.win_powershell:
+    script: |
+      Add-DnsServerResourceRecordPtr -Name "11" -ZoneName "{{ var_group.arpa_subnet_reverse }}" -PtrDomainName "{{ var_group.dc_02_dns }}"
+  when: ansible_facts.hostname in [ var_group.dc_01_short_name ]
+
+- name: Flush DNS resolver cache
+  ansible.windows.win_command: ipconfig /flushdns
+  when: ansible_facts.hostname in [ var_group.dc_01_short_name ]
+
+- name: Flush DNS resolver cache
+  ansible.windows.win_command: ipconfig /registerdns
+  when: ansible_facts.hostname in [ var_group.dc_01_short_name ]

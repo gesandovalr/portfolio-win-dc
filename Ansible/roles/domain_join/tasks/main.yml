@@ -1,0 +1,29 @@
+---
+
+### install Domain Controller Ansible
+- name: Point DNS to the domain controller
+  ansible.windows.win_dns_client:
+    interface_alias: "{{ var_group.interface_alias }}"
+    ipv4_addresses:
+      - "{{ var_group.dc_01_ip_address }}"
+    register: dns_client_result
+  when: ansible_facts.hostname in [ var_group.dc_02_short_name, var_group.labfs_01_short_name ]
+
+- name: Join Windows host to domain
+  microsoft.ad.membership:
+    dns_domain_name: "{{ var_group.domain_name }}"
+    domain_admin_user: "{{ var_group.domain_admin_user }}"
+    domain_admin_password: "{{ var_group.domain_admin_password }}"
+    state: domain
+  register: domain_join_result
+  when: ansible_facts.hostname in [ var_group.dc_02_short_name, var_group.labfs_01_short_name ]
+
+- name: Reboot after joining domain
+  ansible.windows.win_reboot:
+  when: ansible_facts.hostname in [ var_group.dc_02_short_name, var_group.labfs_01_short_name ]
+
+- name: Flush DNS resolver cache
+  ansible.windows.win_command: ipconfig /flushdns
+
+- name: Flush DNS resolver cache
+  ansible.windows.win_command: ipconfig /registerdns
