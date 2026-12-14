@@ -1,4 +1,4 @@
 .ansible
 /Ansible/collections
-/secrets
+/Ansible/secrets
 .vault_pass
