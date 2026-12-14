@@ -1,5 +1,5 @@
-allow_world_readable_tmpfiles: true
+ansible_connection: ssh
+ansible_shell_type: cmd
+ansible_remote_tmp: C:\Windows\Temp\ansible
 ansible_become_method: runas
 ansible_become_user: administrator
-ansible_python_interpreter: /usr/bin/python3
-ansible_shell_type: powershell
