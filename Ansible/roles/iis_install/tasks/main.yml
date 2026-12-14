@@ -1,0 +1,24 @@
+---
+
+- name: Install IIS Web-Server Role
+  ansible.windows.win_feature:
+    name: Web-Server
+    state: present
+    include_management_tools: true
+    include_sub_features: true
+  register: iis_install
+  when: ansible_facts.hostname in [ var_group.app_01_short_name ]
+
+- name: Reboot if required after IIS installation
+  ansible.windows.win_reboot:
+  when:
+    - iis_install is defined
+    - iis_install.reboot_required | default(false)
+    - ansible_facts.hostname in [ var_group.app_01_short_name ]
+
+- name: Ensure IIS service (W3SVC) is started
+  ansible.windows.win_service:
+    name: W3SVC
+    state: started
+    start_mode: auto
+  when: ansible_facts.hostname in [ var_group.app_01_short_name ]

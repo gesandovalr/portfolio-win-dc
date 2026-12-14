@@ -1,0 +1,36 @@
+---
+
+- name: Install AD DS Role
+  ansible.windows.win_feature:
+    name: AD-Domain-Services
+    include_management_tools: true
+    state: present
+  when: ansible_facts.hostname in [ var_group.dc_01_short_name ]
+  register: ad_ds_install
+
+- name: Promote to Domain Controller
+  microsoft.ad.domain:
+    # domain_admin_user: "{{ var_group.domain_admin_user }}"
+    dns_domain_name: "{{ var_group.domain_name }}"
+    # domain_admin_password: "{{ var_group.domain_admin_password }}"
+    safe_mode_password: "{{ var_group.domain_admin_password }}"
+    reboot: true
+  when: ansible_facts.hostname in [ var_group.dc_01_short_name ]
+  register: dc_promo
+
+- name: Set DNS servers on Ethernet adapter
+  ansible.windows.win_dns_client:
+    adapter_names: "LAN"
+    dns_servers:
+      - "{{ var_group.dc_01_ip_address }}"
+      - "{{ var_group.dc_02_ip_address }}"
+    suffix_search_list:
+      - "{{ var_group.domain_name }}"
+  when: ansible_facts.hostname in [ var_group.dc_01_short_name, var_group.dc_02_short_name ]
+
+- name: Reboot Windows computer
+  ansible.windows.win_reboot:
+  when:
+    - dc_promo is defined
+    - dc_promo.reboot_required | default(false)
+    - ansible_facts.hostname in [ var_group.dc_01_short_name ]

@@ -1,0 +1,38 @@
+---
+- name: Disable ms_tcpip6 of all the Interfaces
+  community.windows.win_net_adapter_feature:
+    interface: '*'
+    state: disabled
+    component_id:
+      - ms_tcpip6
+
+- name: Copy ssh authentication keys for post configuration
+  ansible.windows.win_copy:
+    src: files/administrators_authorized_keys
+    dest: C:\ProgramData\ssh\administrators_authorized_keys
+
+- name: Disable inheritance and clear existing inherited ACEs
+  ansible.windows.win_file:
+    path: C:\ProgramData\ssh\administrators_authorized_keys
+    inheritance: deny
+
+- name: Grant Full Control to Local Administrators group
+  ansible.windows.win_acl:
+    path: C:\ProgramData\ssh\administrators_authorized_keys
+    user: BUILTIN\Administrators
+    rights: FullControl
+    type: allow
+    state: present
+
+- name: Grant Full Control to SYSTEM account
+  ansible.windows.win_acl:
+    path: C:\ProgramData\ssh\administrators_authorized_keys
+    user: NT AUTHORITY\SYSTEM
+    rights: FullControl
+    type: allow
+    state: present
+
+- name: Restart OpenSSH Server Service
+  ansible.windows.win_service:
+    name: sshd
+    state: restarted

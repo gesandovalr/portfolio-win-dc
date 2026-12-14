@@ -1,0 +1,23 @@
+---
+
+- name: Install File Server role
+  ansible.windows.win_feature:
+    name: FS-FileServer
+    state: present
+  when: ansible_facts.hostname in [ var_group.labfs_01_short_name ]
+
+- name: Create local directory for sharing
+  ansible.windows.win_file:
+    path: C:\CompanyShare\Public
+    state: directory
+  when: ansible_facts.hostname in [ var_group.labfs_01_short_name ]
+
+- name: Create SMB share
+  ansible.windows.win_share:
+    name: PublicShare
+    description: Public company file share
+    path: C:\CompanyShare\Public
+    list: true
+    full: Administrators
+    read: Everyone
+  when: ansible_facts.hostname in [ var_group.labfs_01_short_name ]
