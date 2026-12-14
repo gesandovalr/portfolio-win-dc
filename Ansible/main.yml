@@ -1,0 +1,26 @@
+---
+- name: Playbook Deploy
+  hosts: all
+  become: false
+  vars_files:
+    - group_vars/deploy_info.yaml
+    - group_vars/all.yaml
+
+  roles:
+    - general_config_install
+    - dc_install
+    - dns_zone_creation
+    - domain_join
+    - secondary_dc_install
+    - file_server_install
+    - cis_benchmarks
+    - move_objects
+    - vector_install
+
+
+- name: Clear Jobs
+  hosts: all
+  become: false
+  tasks:
+    - name: Clear gathered facts from all currently targeted hosts
+      ansible.builtin.meta: clear_facts

@@ -1,0 +1,5 @@
+ansible_connection: ssh
+ansible_shell_type: cmd
+ansible_remote_tmp: C:\Windows\Temp\ansible
+ansible_become_method: runas
+ansible_become_user: administrator

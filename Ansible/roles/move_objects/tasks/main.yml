@@ -1,0 +1,5 @@
+---
+- name: Move computer object using PowerShell
+  ansible.windows.win_shell: |
+    Move-ADObject -Identity "CN={{ var_group.labfs_01_short_name }},CN=Computers,DC=contoso,DC=local" -TargetPath "OU=CIS-Benchmarks,DC=contoso,DC=local"
+  when: ansible_facts.hostname in [ var_group.dc_01_short_name ]
