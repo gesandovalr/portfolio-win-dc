@@ -1,5 +1,11 @@
 .ansible
-/Ansible/collections
-Ansible/.vault_pass
-/Ansible/secrets/*
+/Ansible/secrets/
+Ansible/buffer/tls_ca.pem
+Ansible/buffer/tls.crt
+Ansible/buffer/tls.key
+/Ansible/.vault_pass
+secrets/
+.Tofu/terraform.tfstate.*
+Tofu/terraform.tfstate
+Tofu/terraform.tfstate.backup
 .vault_pass
